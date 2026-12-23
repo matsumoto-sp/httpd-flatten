@@ -48,4 +48,29 @@ grep -q 'undefined variable' "$TMP/err"
 printf 'Include \\\n conf.d/*.conf\n' > "$TMP/deep/child.conf"
 bash "$SCRIPT" "$TMP/httpd.conf" > "$TMP/result"
 grep -Fqx "$TMP/deep/child.conf:2:  conf.d/*.conf" "$TMP/result"
+
+# Only directive names are case-insensitive.
+cat > "$TMP/mixed.conf" <<EOT
+sErVeRrOoT "$TMP"
+DEFINE MixedDir conf.d
+include "\${MixedDir}/Auth.inc"
+iNcLuDeOpTiOnAl missing/*.conf
+iNcLuDeOpTiOnAl conf.d/Auth.inc
+UnDeFiNe MixedDir
+EOT
+printf 'INCLUDE conf.d/ssl.conf\n' > "$TMP/conf.d/Auth.inc"
+bash "$SCRIPT" "$TMP/mixed.conf" > "$TMP/result"
+[[ $(grep -Fxc "$TMP/conf.d/Auth.inc:1: INCLUDE conf.d/ssl.conf" "$TMP/result") == 2 ]]
+grep -Fqx "$TMP/conf.d/ssl.conf:1: SSLProtocol TLSv1.2" "$TMP/result"
+printf 'include ${MixedDir}/Auth.inc\n' >> "$TMP/mixed.conf"
+if bash "$SCRIPT" "$TMP/mixed.conf" > /dev/null 2> "$TMP/err"; then
+    echo 'UnDefine must remove the variable' >&2; exit 1
+fi
+grep -q 'undefined variable' "$TMP/err"
+sed -i '$d' "$TMP/mixed.conf"
+printf 'include\n' >> "$TMP/mixed.conf"
+if bash "$SCRIPT" "$TMP/mixed.conf" > /dev/null 2> "$TMP/err"; then
+    echo 'missing include path must fail' >&2; exit 1
+fi
+grep -q 'missing Include path' "$TMP/err"
 echo 'All tests passed'
