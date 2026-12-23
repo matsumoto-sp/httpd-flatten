@@ -25,7 +25,7 @@ grep -Fqx "$TMP/deep/child.conf:1: Listen 443" "$TMP/result"
 grep -Fqx "$TMP/spaced dir/space.conf:1: # note" "$TMP/result"
 grep -Fqx "$TMP/httpd.conf:5: <IfModule module_not_loaded>" "$TMP/result"
 [[ $(grep -c '^' "$TMP/result") == 11 ]]
-[[ $(bash "$SCRIPT" --version) == 'httpd-flatten 0.1.0' ]]
+[[ $(bash "$SCRIPT" --version) == 'httpd-flatten 0.1.1' ]]
 bash "$SCRIPT" --help | grep -q 'Usage:'
 if bash "$SCRIPT" --bad > /dev/null 2>&1; then exit 1; fi
 if bash "$SCRIPT" "$TMP/httpd.conf" too-many > /dev/null 2>&1; then exit 1; fi

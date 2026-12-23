@@ -2,7 +2,7 @@
 # httpd-flatten - recursively expand Apache Include directives for auditing.
 # Requires Bash >= 4.1 and standard GNU/Linux utilities.
 
-VERSION=0.1.0
+VERSION=0.1.1
 DEFAULT_FILE=/etc/httpd/conf/httpd.conf
 SERVER_ROOT=/etc/httpd
 ERRORS=0
