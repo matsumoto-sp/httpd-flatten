@@ -50,4 +50,11 @@ Review code before executing it as root. Piping from `curl` to Bash can execute 
 bash tests/test.sh
 ```
 
-Version: 0.1.0.
+Version: 0.1.1.
+
+## Changeset
+
+### 0.1.1 (2026-12-23)
+
+- Fixed silent omissions when directive names used lowercase or mixed case ([#1](https://github.com/matsumoto-sp/httpd-flatten/pull/1)). `Include`, `IncludeOptional`, `ServerRoot`, `Define`, and `UnDefine` now match regardless of case. Paths, variable names, and original output lines retain their case.
+- If an earlier audit used these directives with different capitalization, rerun it. Version 0.1.0 could skip entire include trees and still exit successfully.

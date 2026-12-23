@@ -2,7 +2,7 @@
 # httpd-flatten - recursively expand Apache Include directives for auditing.
 # Requires Bash >= 4.1 and standard GNU/Linux utilities.
 
-VERSION=0.1.0
+VERSION=0.1.1
 DEFAULT_FILE=/etc/httpd/conf/httpd.conf
 SERVER_ROOT=/etc/httpd
 ERRORS=0
@@ -144,23 +144,23 @@ expand_target() {
 
 process_directive() {
     local directive=$1 arg=$2 where=$3 depth=$4 name value
-    case $directive in
-        Include|IncludeOptional)
+    case ${directive,,} in
+        include|includeoptional)
             if ! parse_value "$arg"; then error "$where: invalid $directive argument"; return; fi
             if ! expand_vars "$PARSED" "$where"; then return; fi
             resolve_path "$EXPANDED"
             local optional=0
-            [[ $directive == IncludeOptional ]] && optional=1
+            [[ ${directive,,} == includeoptional ]] && optional=1
             expand_target "$RESOLVED" "$((depth+1))" "$where" "$optional"
             ;;
-        ServerRoot)
+        serverroot)
             if ! parse_value "$arg"; then error "$where: invalid ServerRoot argument"; return; fi
             if ! expand_vars "$PARSED" "$where"; then return; fi
             resolve_path "$EXPANDED"
             SERVER_ROOT=${RESOLVED%/}
             [[ -n $SERVER_ROOT ]] || SERVER_ROOT=/
             ;;
-        Define)
+        define)
             # NAME or NAME VALUE; Apache permits a valueless definition.
             name=${arg%%[[:space:]]*}
             if [[ ! $name =~ ^[a-zA-Z_][a-zA-Z_0-9]*$ ]]; then
@@ -177,7 +177,7 @@ process_directive() {
             fi
             DEFINES[$name]=$value
             ;;
-        UnDefine)
+        undefine)
             if ! parse_value "$arg" || [[ ! $PARSED =~ ^[a-zA-Z_][a-zA-Z_0-9]*$ ]]; then
                 error "$where: invalid UnDefine argument"; return
             fi
@@ -208,11 +208,14 @@ process_file() {
             logical=${logical%\\}
             continue
         fi
-        if [[ $logical =~ ^[[:space:]]*(IncludeOptional|Include|ServerRoot|Define|UnDefine)[[:space:]]+(.+)$ ]]; then
-            keyword=${BASH_REMATCH[1]}; arg=${BASH_REMATCH[2]}
-            process_directive "$keyword" "$arg" "$canonical:$start_line" "$depth"
-        elif [[ $logical =~ ^[[:space:]]*(IncludeOptional|Include)[[:space:]]*$ ]]; then
-            error "$canonical:$start_line: missing Include path"
+        # Fold only the directive name, preserving variable names and paths.
+        if [[ $logical =~ ^[[:space:]]*([a-zA-Z]+)([[:space:]]+(.*))?$ ]]; then
+            keyword=${BASH_REMATCH[1]}; arg=${BASH_REMATCH[3]}
+            if [[ -n $arg ]]; then
+                process_directive "$keyword" "$arg" "$canonical:$start_line" "$depth"
+            elif [[ ${keyword,,} == include || ${keyword,,} == includeoptional ]]; then
+                error "$canonical:$start_line: missing Include path"
+            fi
         fi
         logical=''
     done < "$canonical"
